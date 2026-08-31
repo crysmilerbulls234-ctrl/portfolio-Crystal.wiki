@@ -1,35 +1,38 @@
-Welcome to the portfolio-Crystal wiki!
 (function () {
   'use strict';
 
   // ============================================================
-  // DADOS
-  // Adicione as pessoas somente neste bloco.
+  // INJECTJS — CADASTRO RÁPIDO NEUTRO
+  // Versão coringa para ambiente de TESTE / PROTÓTIPO
+  //
+  // COMO USAR:
+  //
+  // Coloque os dados dentro de RAW neste formato:
+  //
+  // NOME COMPLETO|EMAIL|DATA NASCIMENTO|TELEFONE|CPF
+  //
+  // Exemplo:
+  //
+  // JOAO DA SILVA|joao@teste.com|01/01/1990|21999999999|00000000000
+  // MARIA DE SOUZA|maria@teste.com|15/05/1985|21888888888|00000000000
+  //
+  // Se algum dado estiver faltando:
+  // deixe o espaço vazio entre os |
+  //
+  // Exemplo:
+  //
+  // JOAO DA SILVA|joao@teste.com|01/01/1990||
+  //
   // ============================================================
 
-  const PESSOAS = [
 
-    /*
-    {
-      nome: "JOAO",
-      sobrenome: "SILVA",
-      email: "teste@exemplo.com",
-      cpf: "00000000000",
-      nascimento: "01/01/1990",
-      celular: "21999999999"
-    },
+  // ============================================================
+  // DADOS
+  // ============================================================
 
-    {
-      nome: "MARIA",
-      sobrenome: "SOUZA",
-      email: "teste2@exemplo.com",
-      cpf: "00000000000",
-      nascimento: "15/05/1985",
-      celular: "21988888888"
-    }
-    */
+  const RAW = String.raw`
 
-  ];
+`;
 
 
   // ============================================================
@@ -37,18 +40,94 @@ Welcome to the portfolio-Crystal wiki!
   // ============================================================
 
   const CONFIG = {
-    marcarTermos: true,
-    gerarSenhaAutomaticamente: true,
 
-    posicaoPainel: {
-      top: '70px',
-      right: '20px'
-    }
+    // DDD usado para telefones sintéticos
+    dddPadrao: '21',
+
+    // Preenche identificador sintético quando CPF estiver vazio
+    preencherCpfSinteticoQuandoFaltar: true,
+
+    // Gerar data quando estiver faltando
+    preencherNascimentoQuandoFaltar: true,
+
+    // Gerar telefone quando estiver faltando
+    preencherTelefoneQuandoFaltar: true,
+
+    // Marcar caixas automaticamente
+    marcarCheckboxes: true,
+
+    // Quantidade de caixas a marcar
+    quantidadeCheckboxes: 3,
+
+    // Esconder quem já foi utilizado
+    esconderUsados: true,
+
+    // Nome do armazenamento local
+    storageKey: 'injectjs_cadastro_neutro_v1',
+
+    // Posição do painel
+    painelTop: '70px',
+
+    painelRight: '20px'
+
   };
 
 
   // ============================================================
-  // GERADOR DE NÚMERO ALEATÓRIO
+  // CONTATO ATUAL
+  // ============================================================
+
+  let CONTATO_ATUAL = null;
+
+
+  // ============================================================
+  // NORMALIZAÇÃO
+  // ============================================================
+
+  function normalize(texto) {
+
+    return (texto || '')
+      .replace(/\s+/g, ' ')
+      .replace(/^\./, '')
+      .trim();
+
+  }
+
+
+  function digits(texto) {
+
+    return (texto || '')
+      .replace(/\D/g, '');
+
+  }
+
+
+  function isDate(texto) {
+
+    return /^\d{2}\/\d{2}\/\d{4}$/
+      .test(
+        (texto || '').trim()
+      );
+
+  }
+
+
+  function looksPhone(texto) {
+
+    const d =
+      digits(texto);
+
+
+    return (
+      d.length >= 10 &&
+      d.length <= 13
+    );
+
+  }
+
+
+  // ============================================================
+  // NÚMERO ALEATÓRIO
   // ============================================================
 
   function randomInt(min, max) {
@@ -56,15 +135,134 @@ Welcome to the portfolio-Crystal wiki!
     const array =
       new Uint32Array(1);
 
-    crypto.getRandomValues(array);
+
+    crypto.getRandomValues(
+      array
+    );
+
 
     return (
       min +
       (
         array[0] %
-        (max - min + 1)
+        (
+          max -
+          min +
+          1
+        )
       )
     );
+
+  }
+
+
+  // ============================================================
+  // DATA SINTÉTICA
+  // ============================================================
+
+  function randomBirthDate() {
+
+    const hoje =
+      new Date();
+
+
+    const ano =
+      hoje.getFullYear() -
+      randomInt(
+        18,
+        70
+      );
+
+
+    const mes =
+      randomInt(
+        1,
+        12
+      );
+
+
+    const maxDia =
+      new Date(
+        ano,
+        mes,
+        0
+      )
+        .getDate();
+
+
+    const dia =
+      randomInt(
+        1,
+        maxDia
+      );
+
+
+    return (
+      String(dia)
+        .padStart(
+          2,
+          '0'
+        )
+      +
+      '/'
+      +
+      String(mes)
+        .padStart(
+          2,
+          '0'
+        )
+      +
+      '/'
+      +
+      ano
+    );
+
+  }
+
+
+  // ============================================================
+  // TELEFONE SINTÉTICO
+  // ============================================================
+
+  function randomPhone() {
+
+    const numero =
+      String(
+        randomInt(
+          10000000,
+          99999999
+        )
+      );
+
+
+    return (
+      CONFIG.dddPadrao +
+      '9' +
+      numero
+    );
+
+  }
+
+
+  // ============================================================
+  // IDENTIFICADOR CPF DE TESTE
+  //
+  // Propositalmente sintético.
+  // Caso seu protótipo valide CPF matematicamente,
+  // configure o ambiente de testes para aceitar sua faixa de teste.
+  // ============================================================
+
+  function syntheticCpf(index) {
+
+    return (
+      '999' +
+      String(index + 1)
+        .padStart(
+          8,
+          '0'
+        )
+    );
+
   }
 
 
@@ -72,10 +270,11 @@ Welcome to the portfolio-Crystal wiki!
   // EMBARALHAR TEXTO
   // ============================================================
 
-  function shuffle(texto) {
+  function secureShuffle(texto) {
 
     const caracteres =
       [...texto];
+
 
     for (
       let i =
@@ -92,6 +291,7 @@ Welcome to the portfolio-Crystal wiki!
           i
         );
 
+
       [
         caracteres[i],
         caracteres[j]
@@ -99,128 +299,549 @@ Welcome to the portfolio-Crystal wiki!
         caracteres[j],
         caracteres[i]
       ];
+
     }
 
+
     return caracteres.join('');
+
   }
 
 
   // ============================================================
-  // GERAR SENHA
+  // GERADOR DE SENHA
+  //
+  // Regras:
+  // - Maiúscula
+  // - Minúscula
+  // - Número
+  // - Especial
+  // - 14 caracteres
+  // - Evita sequências simples
   // ============================================================
 
-  function gerarSenha() {
+  function generatePassword() {
 
-    const maiusculas =
+    const upper =
       'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
-    const minusculas =
+
+    const lower =
       'abcdefghijkmnopqrstuvwxyz';
 
-    const numeros =
+
+    const nums =
       '23456789';
 
-    const especiais =
+
+    const spec =
       '!@#$%&*?_-';
 
-    const todos =
-      maiusculas +
-      minusculas +
-      numeros +
-      especiais;
+
+    const all =
+      upper +
+      lower +
+      nums +
+      spec;
+
 
     let senha = '';
+
 
     do {
 
       senha =
-        maiusculas[
+        upper[
           randomInt(
             0,
-            maiusculas.length - 1
+            upper.length - 1
           )
-        ] +
-
-        minusculas[
+        ]
+        +
+        lower[
           randomInt(
             0,
-            minusculas.length - 1
+            lower.length - 1
           )
-        ] +
-
-        numeros[
+        ]
+        +
+        nums[
           randomInt(
             0,
-            numeros.length - 1
+            nums.length - 1
           )
-        ] +
-
-        especiais[
+        ]
+        +
+        spec[
           randomInt(
             0,
-            especiais.length - 1
+            spec.length - 1
           )
         ];
 
+
       while (
-        senha.length <
-        14
+        senha.length < 14
       ) {
 
         senha +=
-          todos[
+          all[
             randomInt(
               0,
-              todos.length - 1
+              all.length - 1
             )
           ];
+
       }
 
+
       senha =
-        shuffle(senha);
+        secureShuffle(
+          senha
+        );
 
-    }
 
-    while (
+    } while (
+
       /abc|bcd|cde|def|qwe|wer|ert|123|234|345|456|567|678|789/i
-        .test(senha)
+        .test(
+          senha
+        )
+
     );
 
+
     return senha;
+
   }
 
 
   // ============================================================
-  // LOCALIZAR INPUT
+  // LER BASE
   // ============================================================
 
-  function localizarCampo(palavras) {
+  function parseContacts() {
 
-    const inputs = [
+    return RAW
+      .split('\n')
+      .map(
+        linha =>
+          linha.trim()
+      )
+      .filter(Boolean)
+      .map(
+        (
+          linha,
+          index
+        ) => {
+
+          const colunas =
+            linha
+              .split('|')
+              .map(
+                normalize
+              );
+
+
+          let [
+            nomeCompleto = '',
+            email = '',
+            nascimento = '',
+            telefone = '',
+            cpf = ''
+          ] = colunas;
+
+
+          // ====================================================
+          // NOME
+          // ====================================================
+
+          if (
+            !nomeCompleto
+          ) {
+
+            nomeCompleto =
+              'USUARIO TESTE ' +
+              String(
+                index + 1
+              )
+                .padStart(
+                  3,
+                  '0'
+                );
+
+          }
+
+
+          // ====================================================
+          // DATA
+          // ====================================================
+
+          if (
+            !isDate(
+              nascimento
+            )
+          ) {
+
+            if (
+              CONFIG
+                .preencherNascimentoQuandoFaltar
+            ) {
+
+              nascimento =
+                randomBirthDate();
+
+            }
+
+            else {
+
+              nascimento = '';
+
+            }
+
+          }
+
+
+          // ====================================================
+          // TELEFONE
+          // ====================================================
+
+          if (
+            telefone
+          ) {
+
+            telefone =
+              digits(
+                telefone
+              );
+
+          }
+
+
+          if (
+            !looksPhone(
+              telefone
+            )
+          ) {
+
+            if (
+              CONFIG
+                .preencherTelefoneQuandoFaltar
+            ) {
+
+              telefone =
+                randomPhone();
+
+            }
+
+            else {
+
+              telefone = '';
+
+            }
+
+          }
+
+
+          // ====================================================
+          // CPF
+          // ====================================================
+
+          cpf =
+            digits(
+              cpf
+            );
+
+
+          if (
+            !cpf &&
+            CONFIG
+              .preencherCpfSinteticoQuandoFaltar
+          ) {
+
+            cpf =
+              syntheticCpf(
+                index
+              );
+
+          }
+
+
+          // ====================================================
+          // NOME / SOBRENOME
+          // ====================================================
+
+          const partes =
+            nomeCompleto
+              .split(/\s+/)
+              .filter(Boolean);
+
+
+          const nome =
+            partes.shift() ||
+            'Teste';
+
+
+          const sobrenome =
+            partes.join(' ') ||
+            'Usuario';
+
+
+          return {
+
+            index,
+
+            fullName:
+              nomeCompleto,
+
+            firstName:
+              nome,
+
+            lastName:
+              sobrenome,
+
+            email,
+
+            birth:
+              nascimento,
+
+            phone:
+              telefone,
+
+            cpf,
+
+            generatedPassword:
+              ''
+
+          };
+
+        }
+      );
+
+  }
+
+
+  const CONTACTS =
+    parseContacts();
+
+
+  // ============================================================
+  // CONTROLE DE USADOS
+  // ============================================================
+
+  function pegarUsados() {
+
+    try {
+
+      return JSON.parse(
+        localStorage.getItem(
+          CONFIG.storageKey
+        )
+        ||
+        '[]'
+      );
+
+    }
+
+    catch (erro) {
+
+      return [];
+
+    }
+
+  }
+
+
+  function salvarUsados(lista) {
+
+    localStorage.setItem(
+      CONFIG.storageKey,
+      JSON.stringify(
+        lista
+      )
+    );
+
+  }
+
+
+  function contatoId(person) {
+
+    return (
+      person.email ||
+      (
+        person.fullName +
+        '_' +
+        person.index
+      )
+    );
+
+  }
+
+
+  function estaUsado(person) {
+
+    return pegarUsados()
+      .includes(
+        contatoId(
+          person
+        )
+      );
+
+  }
+
+
+  function marcarComoUsado(person) {
+
+    if (
+      !person
+    ) {
+
+      return;
+
+    }
+
+
+    const usados =
+      pegarUsados();
+
+
+    const id =
+      contatoId(
+        person
+      );
+
+
+    if (
+      !usados.includes(
+        id
+      )
+    ) {
+
+      usados.push(
+        id
+      );
+
+
+      salvarUsados(
+        usados
+      );
+
+    }
+
+  }
+
+
+  // ============================================================
+  // RESET
+  // ============================================================
+
+  function resetarHistorico() {
+
+    localStorage.removeItem(
+      CONFIG.storageKey
+    );
+
+
+    CONTATO_ATUAL =
+      null;
+
+
+    createPanel();
+
+  }
+
+
+  // Também funciona pelo console:
+  //
+  // resetarInjectJS()
+
+  window.resetarInjectJS =
+    resetarHistorico;
+
+
+  // ============================================================
+  // INPUTS
+  // ============================================================
+
+  function allInputs() {
+
+    return [
       ...document.querySelectorAll(
         'input'
       )
     ];
 
+  }
+
+
+  // ============================================================
+  // LOCALIZAR CAMPO
+  // ============================================================
+
+  function findInput(candidates) {
+
     const termos =
-      palavras.map(
-        palavra =>
-          palavra.toLowerCase()
+      candidates.map(
+        item =>
+          item
+            .toLowerCase()
+            .trim()
       );
 
 
-    // Procura por placeholder, name, id e autocomplete
+    const inputs =
+      allInputs();
+
+
+    // ==========================================================
+    // 1 — PLACEHOLDER EXATO
+    // ==========================================================
+
+    for (
+      const termo
+      of termos
+    ) {
+
+      const encontrado =
+        inputs.find(
+          input =>
+
+            (
+              input.getAttribute(
+                'placeholder'
+              )
+              ||
+              ''
+            )
+              .trim()
+              .toLowerCase()
+            ===
+            termo
+
+        );
+
+
+      if (
+        encontrado
+      ) {
+
+        return encontrado;
+
+      }
+
+    }
+
+
+    // ==========================================================
+    // 2 — NAME / ID / PLACEHOLDER / AUTOCOMPLETE
+    // ==========================================================
 
     for (
       const input
       of inputs
     ) {
 
-      const texto = [
-
-        input.getAttribute(
-          'placeholder'
-        ),
+      const descricao = [
 
         input.getAttribute(
           'name'
@@ -228,6 +849,10 @@ Welcome to the portfolio-Crystal wiki!
 
         input.getAttribute(
           'id'
+        ),
+
+        input.getAttribute(
+          'placeholder'
         ),
 
         input.getAttribute(
@@ -243,24 +868,29 @@ Welcome to the portfolio-Crystal wiki!
       if (
         termos.some(
           termo =>
-            texto.includes(
+            descricao.includes(
               termo
             )
         )
       ) {
 
         return input;
+
       }
+
     }
 
 
-    // Procura pelos labels
+    // ==========================================================
+    // 3 — LABEL
+    // ==========================================================
 
     const labels = [
       ...document.querySelectorAll(
         'label'
       )
     ];
+
 
     for (
       const label
@@ -273,60 +903,67 @@ Welcome to the portfolio-Crystal wiki!
           label.textContent ||
           ''
         )
+          .trim()
           .toLowerCase();
 
 
-      const corresponde =
-        termos.some(
+      if (
+        !termos.some(
           termo =>
             texto.includes(
               termo
             )
-        );
-
-
-      if (
-        !corresponde
+        )
       ) {
+
         continue;
+
       }
 
 
-      // Campo ligado pelo "for"
+      // label for="..."
 
       if (
         label.htmlFor
       ) {
 
-        const campo =
+        const elemento =
           document.getElementById(
             label.htmlFor
           );
 
-        if (campo) {
 
-          return campo;
+        if (
+          elemento &&
+          elemento.tagName ===
+          'INPUT'
+        ) {
+
+          return elemento;
 
         }
 
       }
 
 
-      // Campo dentro do label
+      // input dentro do label
 
       const dentro =
         label.querySelector(
           'input'
         );
 
-      if (dentro) {
+
+      if (
+        dentro
+      ) {
 
         return dentro;
 
       }
 
 
-      // Campo perto do label
+      // input próximo ao label
 
       if (
         label.parentElement
@@ -338,7 +975,10 @@ Welcome to the portfolio-Crystal wiki!
               'input'
             );
 
-        if (perto) {
+
+        if (
+          perto
+        ) {
 
           return perto;
 
@@ -350,29 +990,22 @@ Welcome to the portfolio-Crystal wiki!
 
 
     return null;
+
   }
 
 
   // ============================================================
-  // PREENCHER INPUT CORRETAMENTE
-  // Compatível com páginas React/Vue/etc.
+  // DEFINIR VALOR
+  // Compatível com muitos formulários React/Vue/etc.
   // ============================================================
 
-  function preencherCampo(
-    campo,
-    valor
+  function setNativeValue(
+    input,
+    value
   ) {
 
-    if (!campo) {
-
-      return false;
-
-    }
-
-
     if (
-      valor === undefined ||
-      valor === null
+      !input
     ) {
 
       return false;
@@ -380,20 +1013,31 @@ Welcome to the portfolio-Crystal wiki!
     }
 
 
-    campo.focus();
+    if (
+      value === undefined ||
+      value === null
+    ) {
+
+      return false;
+
+    }
+
+
+    input.focus();
 
 
     const prototype =
       Object.getPrototypeOf(
-        campo
+        input
       );
 
 
     const descriptor =
-      Object.getOwnPropertyDescriptor(
-        prototype,
-        'value'
-      );
+      Object
+        .getOwnPropertyDescriptor(
+          prototype,
+          'value'
+        );
 
 
     if (
@@ -402,54 +1046,46 @@ Welcome to the portfolio-Crystal wiki!
     ) {
 
       descriptor.set.call(
-        campo,
-        valor
+        input,
+        value
       );
 
     }
 
     else {
 
-      campo.value =
-        valor;
+      input.value =
+        value;
 
     }
 
 
-    campo.dispatchEvent(
-      new Event(
-        'input',
-        {
-          bubbles: true
+    [
+      'input',
+      'change',
+      'keyup'
+    ]
+      .forEach(
+        evento => {
+
+          input.dispatchEvent(
+            new Event(
+              evento,
+              {
+                bubbles: true
+              }
+            )
+          );
+
         }
-      )
-    );
+      );
 
 
-    campo.dispatchEvent(
-      new Event(
-        'change',
-        {
-          bubbles: true
-        }
-      )
-    );
-
-
-    campo.dispatchEvent(
-      new Event(
-        'keyup',
-        {
-          bubbles: true
-        }
-      )
-    );
-
-
-    campo.blur();
+    input.blur();
 
 
     return true;
+
   }
 
 
@@ -457,13 +1093,13 @@ Welcome to the portfolio-Crystal wiki!
   // FORMATAR DATA
   // ============================================================
 
-  function formatarData(
-    campo,
+  function formatDateForInput(
+    input,
     data
   ) {
 
     if (
-      !campo ||
+      !input ||
       !data
     ) {
 
@@ -473,49 +1109,46 @@ Welcome to the portfolio-Crystal wiki!
 
 
     if (
-      campo.type ===
-      'date'
+      input.type ===
+      'date' &&
+      isDate(
+        data
+      )
     ) {
 
-      const formato =
-        /^(\d{2})\/(\d{2})\/(\d{4})$/;
+      const [
+        dia,
+        mes,
+        ano
+      ] =
+        data.split('/');
 
 
-      const resultado =
-        data.match(
-          formato
-        );
-
-
-      if (
-        resultado
-      ) {
-
-        return (
-          resultado[3] +
-          '-' +
-          resultado[2] +
-          '-' +
-          resultado[1]
-        );
-
-      }
+      return (
+        ano +
+        '-' +
+        mes +
+        '-' +
+        dia
+      );
 
     }
 
 
     return data;
+
   }
 
 
   // ============================================================
-  // MARCAR TERMOS
+  // MARCAR CHECKBOXES
   // ============================================================
 
-  function marcarTermos() {
+  function marcarCheckboxes() {
 
     if (
-      !CONFIG.marcarTermos
+      !CONFIG
+        .marcarCheckboxes
     ) {
 
       return;
@@ -523,104 +1156,58 @@ Welcome to the portfolio-Crystal wiki!
     }
 
 
-    const textos = [
+    const checkboxes = [
 
-      'termos de utilização',
-
-      'política de privacidade'
-
-    ];
-
-
-    const labels = [
       ...document.querySelectorAll(
-        'label'
+        'input[type="checkbox"]'
       )
-    ];
+
+    ]
+      .filter(
+        checkbox =>
+          !checkbox.disabled
+      );
 
 
-    textos.forEach(
-      textoProcurado => {
+    checkboxes
+      .slice(
+        0,
+        CONFIG
+          .quantidadeCheckboxes
+      )
+      .forEach(
+        checkbox => {
 
-        const label =
-          labels.find(
-            item =>
+          if (
+            !checkbox.checked
+          ) {
 
-              (
-                item.innerText ||
-                item.textContent ||
-                ''
+            checkbox.click();
+
+
+            checkbox.dispatchEvent(
+              new Event(
+                'input',
+                {
+                  bubbles: true
+                }
               )
-
-                .toLowerCase()
-
-                .includes(
-                  textoProcurado
-                )
-
-          );
-
-
-        if (!label) {
-
-          return;
-
-        }
-
-
-        let checkbox =
-          null;
-
-
-        if (
-          label.htmlFor
-        ) {
-
-          checkbox =
-            document.getElementById(
-              label.htmlFor
             );
 
-        }
 
-
-        if (
-          !checkbox
-        ) {
-
-          checkbox =
-            label.querySelector(
-              'input[type="checkbox"]'
+            checkbox.dispatchEvent(
+              new Event(
+                'change',
+                {
+                  bubbles: true
+                }
+              )
             );
 
-        }
-
-
-        if (
-          !checkbox &&
-          label.parentElement
-        ) {
-
-          checkbox =
-            label.parentElement
-              .querySelector(
-                'input[type="checkbox"]'
-              );
+          }
 
         }
-
-
-        if (
-          checkbox &&
-          !checkbox.checked
-        ) {
-
-          checkbox.click();
-
-        }
-
-      }
-    );
+      );
 
   }
 
@@ -629,187 +1216,235 @@ Welcome to the portfolio-Crystal wiki!
   // PREENCHER PESSOA
   // ============================================================
 
-  function preencherPessoa(
-    pessoa
-  ) {
+  function fillPerson(person) {
+
+    CONTATO_ATUAL =
+      person;
+
 
     const senha =
-      CONFIG
-        .gerarSenhaAutomaticamente
-        ?
-        gerarSenha()
-        :
-        pessoa.senha || '';
+      generatePassword();
 
 
-    const campos = {
+    person.generatedPassword =
+      senha;
+
+
+    const fields = {
 
       email:
-        localizarCampo([
+        findInput([
           'seu email',
           'email',
           'e-mail'
         ]),
 
-      nome:
-        localizarCampo([
+      firstName:
+        findInput([
           'nome'
         ]),
 
-      sobrenome:
-        localizarCampo([
+      lastName:
+        findInput([
           'sobrenome'
         ]),
 
       cpf:
-        localizarCampo([
+        findInput([
           'cpf'
         ]),
 
-      nascimento:
-        localizarCampo([
+      birth:
+        findInput([
           'data de nascimento',
           'nascimento'
         ]),
 
-      celular:
-        localizarCampo([
+      phone:
+        findInput([
           'celular',
           'telefone'
         ]),
 
-      senha:
-        localizarCampo([
+      password:
+        findInput([
           'sua senha',
           'senha'
         ]),
 
-      repetirSenha:
-        localizarCampo([
+      repeatPassword:
+        findInput([
           'confirmar sua senha',
-          'repetir senha'
+          'repetir senha',
+          'confirme sua senha'
         ])
 
     };
 
 
-    // Evitar confundir Nome e Sobrenome
+    // ==========================================================
+    // NOME / SOBRENOME
+    // ==========================================================
+
+    const inputs =
+      allInputs();
+
+
+    const nomeExato =
+      inputs.find(
+        input =>
+          (
+            input.placeholder ||
+            ''
+          )
+            .trim()
+            .toLowerCase()
+          ===
+          'nome'
+      );
+
+
+    const sobrenomeExato =
+      inputs.find(
+        input =>
+          (
+            input.placeholder ||
+            ''
+          )
+            .trim()
+            .toLowerCase()
+          ===
+          'sobrenome'
+      );
+
 
     if (
-      campos.nome ===
-      campos.sobrenome
+      nomeExato
     ) {
 
-      const inputs = [
-        ...document.querySelectorAll(
-          'input'
-        )
-      ];
-
-
-      campos.nome =
-        inputs.find(
-          input =>
-
-            (
-              input.placeholder ||
-              ''
-            )
-
-              .trim()
-
-              .toLowerCase() ===
-            'nome'
-
-        ) ||
-        campos.nome;
-
-
-      campos.sobrenome =
-        inputs.find(
-          input =>
-
-            (
-              input.placeholder ||
-              ''
-            )
-
-              .trim()
-
-              .toLowerCase() ===
-            'sobrenome'
-
-        ) ||
-        campos.sobrenome;
+      fields.firstName =
+        nomeExato;
 
     }
 
 
-    preencherCampo(
-      campos.email,
-      pessoa.email || ''
+    if (
+      sobrenomeExato
+    ) {
+
+      fields.lastName =
+        sobrenomeExato;
+
+    }
+
+
+    // ==========================================================
+    // SENHAS
+    // ==========================================================
+
+    const passwordInputs =
+      inputs.filter(
+        input =>
+          input.type ===
+          'password'
+      );
+
+
+    if (
+      passwordInputs.length >= 2
+    ) {
+
+      fields.password =
+        passwordInputs[0];
+
+
+      fields.repeatPassword =
+        passwordInputs[1];
+
+    }
+
+
+    // ==========================================================
+    // PREENCHIMENTO
+    // ==========================================================
+
+    setNativeValue(
+      fields.email,
+      person.email
     );
 
 
-    preencherCampo(
-      campos.nome,
-      pessoa.nome || ''
+    setNativeValue(
+      fields.firstName,
+      person.firstName
     );
 
 
-    preencherCampo(
-      campos.sobrenome,
-      pessoa.sobrenome || ''
+    setNativeValue(
+      fields.lastName,
+      person.lastName
     );
 
 
-    preencherCampo(
-      campos.cpf,
-      pessoa.cpf || ''
+    setNativeValue(
+      fields.cpf,
+      person.cpf
     );
 
 
-    preencherCampo(
-      campos.nascimento,
-
-      formatarData(
-        campos.nascimento,
-        pessoa.nascimento || ''
+    setNativeValue(
+      fields.birth,
+      formatDateForInput(
+        fields.birth,
+        person.birth
       )
     );
 
 
-    preencherCampo(
-      campos.celular,
-      pessoa.celular || ''
+    setNativeValue(
+      fields.phone,
+      person.phone
     );
 
 
-    preencherCampo(
-      campos.senha,
+    setNativeValue(
+      fields.password,
       senha
     );
 
 
-    preencherCampo(
-      campos.repetirSenha,
+    setNativeValue(
+      fields.repeatPassword,
       senha
     );
 
 
-    marcarTermos();
+    // ==========================================================
+    // CHECKBOXES
+    // ==========================================================
+
+    setTimeout(
+      marcarCheckboxes,
+      250
+    );
 
 
-    const camposNaoEncontrados =
-      Object.entries(
-        campos
-      )
+    // Segunda tentativa
+    setTimeout(
+      marcarCheckboxes,
+      700
+    );
 
+
+    const missing =
+      Object
+        .entries(
+          fields
+        )
         .filter(
-          ([nome, elemento]) =>
+          ([_, elemento]) =>
             !elemento
         )
-
         .map(
           ([nome]) =>
             nome
@@ -817,221 +1452,164 @@ Welcome to the portfolio-Crystal wiki!
 
 
     return {
+
       senha,
-      camposNaoEncontrados
+
+      missing
+
     };
+
   }
 
 
   // ============================================================
-  // PAINEL
+  // CRIAR PAINEL
   // ============================================================
 
-  function criarPainel() {
+  function createPanel() {
 
-    const painelAntigo =
-      document.getElementById(
-        'injectjs-preenchimento'
-      );
-
-
-    if (
-      painelAntigo
-    ) {
-
-      painelAntigo.remove();
-
-    }
+    document
+      .getElementById(
+        'injectjs-test-panel'
+      )
+      ?.remove();
 
 
-    const painel =
+    const panel =
       document.createElement(
         'div'
       );
 
 
-    painel.id =
-      'injectjs-preenchimento';
+    panel.id =
+      'injectjs-test-panel';
 
 
-    painel.style.cssText = `
-
+    panel.style.cssText = `
       position: fixed;
-
-      top:
-        ${CONFIG.posicaoPainel.top};
-
-      right:
-        ${CONFIG.posicaoPainel.right};
-
-      width: 330px;
-
-      max-height: 82vh;
-
-      background: white;
-
-      border:
-        1px solid #ddd;
-
-      border-radius:
-        14px;
-
-      box-shadow:
-        0 10px 35px rgba(0,0,0,.25);
-
-      z-index:
-        2147483647;
-
-      font-family:
-        Arial, sans-serif;
-
-      overflow:
-        hidden;
-
+      top: ${CONFIG.painelTop};
+      right: ${CONFIG.painelRight};
+      width: 350px;
+      max-height: 84vh;
+      z-index: 2147483647;
+      background: #ffffff;
+      border: 1px solid #dddddd;
+      border-radius: 14px;
+      box-shadow: 0 12px 35px rgba(0,0,0,.25);
+      font-family: Arial, sans-serif;
+      overflow: hidden;
     `;
 
 
-    // ============================================================
+    // ==========================================================
     // CABEÇALHO
-    // ============================================================
+    // ==========================================================
 
-    const cabecalho =
+    const head =
       document.createElement(
         'div'
       );
 
 
-    cabecalho.style.cssText = `
-
-      padding:
-        12px;
-
-      background:
-        #f7f7f7;
-
-      border-bottom:
-        1px solid #ddd;
-
+    head.style.cssText = `
+      padding: 13px 14px;
+      background: #f7f7f7;
+      border-bottom: 1px solid #e5e5e5;
     `;
 
 
-    const titulo =
+    const title =
       document.createElement(
         'div'
       );
 
 
-    titulo.textContent =
-      '⚡ Preenchimento rápido';
+    title.textContent =
+      '⚡ Cadastro rápido';
 
 
-    titulo.style.cssText = `
-
-      font-size:
-        15px;
-
-      font-weight:
-        bold;
-
-      margin-bottom:
-        8px;
-
+    title.style.cssText = `
+      font-weight: 700;
+      font-size: 15px;
+      color: #222;
+      margin-bottom: 9px;
     `;
 
 
-    const busca =
+    // ==========================================================
+    // BUSCA
+    // ==========================================================
+
+    const search =
       document.createElement(
         'input'
       );
 
 
-    busca.type =
+    search.type =
       'text';
 
 
-    busca.placeholder =
-      'Buscar pessoa...';
+    search.placeholder =
+      'Buscar nome ou e-mail...';
 
 
-    busca.style.cssText = `
-
-      box-sizing:
-        border-box;
-
-      width:
-        100%;
-
-      padding:
-        9px;
-
-      border:
-        1px solid #ccc;
-
-      border-radius:
-        8px;
-
+    search.style.cssText = `
+      box-sizing: border-box;
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cccccc;
+      border-radius: 8px;
+      outline: none;
+      font-size: 13px;
+      background: #ffffff;
     `;
 
 
-    const contador =
+    // ==========================================================
+    // CONTADOR
+    // ==========================================================
+
+    const info =
       document.createElement(
         'div'
       );
 
 
-    contador.textContent =
-      PESSOAS.length +
-      ' registros';
-
-
-    contador.style.cssText = `
-
-      font-size:
-        11px;
-
-      color:
-        #777;
-
-      margin-top:
-        6px;
-
+    info.style.cssText = `
+      font-size: 11px;
+      color: #777777;
+      margin-top: 7px;
     `;
 
 
-    cabecalho.append(
-      titulo,
-      busca,
-      contador
+    head.append(
+      title,
+      search,
+      info
     );
 
 
-    // ============================================================
+    // ==========================================================
     // LISTA
-    // ============================================================
+    // ==========================================================
 
-    const lista =
+    const list =
       document.createElement(
         'div'
       );
 
 
-    lista.style.cssText = `
-
-      max-height:
-        60vh;
-
-      overflow-y:
-        auto;
-
-      padding:
-        8px;
-
+    list.style.cssText = `
+      max-height: 59vh;
+      overflow-y: auto;
+      padding: 8px;
     `;
 
 
-    // ============================================================
+    // ==========================================================
     // STATUS
-    // ============================================================
+    // ==========================================================
 
     const status =
       document.createElement(
@@ -1039,312 +1617,653 @@ Welcome to the portfolio-Crystal wiki!
       );
 
 
-    status.textContent =
-      'Escolha uma pessoa.';
-
-
     status.style.cssText = `
-
-      padding:
-        10px;
-
-      border-top:
-        1px solid #eee;
-
-      font-size:
-        12px;
-
-      background:
-        #fafafa;
-
+      padding: 9px 12px;
+      border-top: 1px solid #eeeeee;
+      font-size: 12px;
+      color: #555555;
+      background: #fafafa;
+      min-height: 18px;
     `;
 
 
-    // ============================================================
-    // MOSTRAR LISTA
-    // ============================================================
+    status.textContent =
+      'Selecione o próximo contato.';
 
-    function renderizar(
-      pesquisa = ''
+
+    // ==========================================================
+    // RODAPÉ
+    // ==========================================================
+
+    const footer =
+      document.createElement(
+        'div'
+      );
+
+
+    footer.style.cssText = `
+      padding: 8px;
+      background: #f7f7f7;
+      border-top: 1px solid #eeeeee;
+    `;
+
+
+    const resetButton =
+      document.createElement(
+        'button'
+      );
+
+
+    resetButton.type =
+      'button';
+
+
+    resetButton.textContent =
+      '↻ Restaurar todos';
+
+
+    resetButton.style.cssText = `
+      width: 100%;
+      border: 1px solid #dddddd;
+      background: white;
+      color: #555555;
+      padding: 7px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 11px;
+    `;
+
+
+    resetButton.onclick =
+      function () {
+
+        const confirmar =
+          confirm(
+            'Restaurar todos os contatos como não utilizados?'
+          );
+
+
+        if (
+          confirmar
+        ) {
+
+          resetarHistorico();
+
+        }
+
+      };
+
+
+    footer.appendChild(
+      resetButton
+    );
+
+
+    // ==========================================================
+    // RENDERIZAR
+    // ==========================================================
+
+    function render(
+      filter = ''
     ) {
 
-      lista.innerHTML =
+      list.innerHTML =
         '';
 
 
-      const termo =
-        pesquisa
-          .trim()
+      const pesquisa =
+        normalize(
+          filter
+        )
           .toLowerCase();
 
 
-      const resultados =
-        PESSOAS.filter(
-          pessoa => {
+      const usados =
+        pegarUsados();
 
-            const texto = [
 
-              pessoa.nome,
+      const filtered =
+        CONTACTS.filter(
+          person => {
 
-              pessoa.sobrenome,
+            // Esconde usados
 
-              pessoa.email
+            if (
+              CONFIG.esconderUsados &&
+              usados.includes(
+                contatoId(
+                  person
+                )
+              )
+            ) {
 
-            ]
-              .join(' ')
-              .toLowerCase();
+              return false;
 
+            }
+
+
+            // Sem pesquisa
+
+            if (
+              !pesquisa
+            ) {
+
+              return true;
+
+            }
+
+
+            // Pesquisa
 
             return (
-              !termo ||
-              texto.includes(
-                termo
-              )
+              person.fullName
+                .toLowerCase()
+                .includes(
+                  pesquisa
+                )
+              ||
+              person.email
+                .toLowerCase()
+                .includes(
+                  pesquisa
+                )
             );
 
           }
         );
 
 
-      resultados.forEach(
-        pessoa => {
+      // ========================================================
+      // CONTADOR
+      // ========================================================
 
-          const botao =
-            document.createElement(
-              'button'
-            );
-
-
-          botao.type =
-            'button';
-
-
-          botao.style.cssText = `
-
-            display:
-              block;
-
-            width:
-              100%;
-
-            padding:
-              10px;
-
-            margin-bottom:
-              6px;
-
-            border:
-              1px solid #ddd;
-
-            border-radius:
-              8px;
-
-            background:
-              white;
-
-            cursor:
-              pointer;
-
-            text-align:
-              left;
-
-          `;
-
-
-          const nomeCompleto =
-
-            (
-              (
-                pessoa.nome ||
-                ''
-              ) +
-              ' ' +
-              (
-                pessoa.sobrenome ||
-                ''
+      const usadosDaLista =
+        CONTACTS.filter(
+          person =>
+            usados.includes(
+              contatoId(
+                person
               )
             )
-
-              .trim();
-
-
-          botao.innerHTML = `
-
-            <div style="
-              font-weight:bold;
-              font-size:12px;
-            ">
-
-              ${nomeCompleto || 'Sem nome'}
-
-            </div>
-
-            <div style="
-              font-size:10px;
-              color:#777;
-              margin-top:3px;
-            ">
-
-              ${pessoa.email || ''}
-
-            </div>
-
-          `;
+        )
+          .length;
 
 
-          botao.onclick =
-            function () {
-
-              const resultado =
-                preencherPessoa(
-                  pessoa
-                );
+      const restantes =
+        CONTACTS.length -
+        usadosDaLista;
 
 
-              if (
-                resultado
-                  .camposNaoEncontrados
-                  .length
-              ) {
-
-                status.style.color =
-                  '#9a6700';
+      info.textContent =
+        restantes +
+        ' restantes de ' +
+        CONTACTS.length;
 
 
-                status.textContent =
-
-                  'Preenchido. Campos não encontrados: ' +
-
-                  resultado
-                    .camposNaoEncontrados
-                    .join(', ');
-
-              }
-
-              else {
-
-                status.style.color =
-                  '#18794e';
-
-
-                status.textContent =
-
-                  '✓ Cadastro preenchido. Revise antes de confirmar.';
-
-              }
-
-            };
-
-
-          lista.appendChild(
-            botao
-          );
-
-        }
-      );
-
+      // ========================================================
+      // BASE VAZIA
+      // ========================================================
 
       if (
-        resultados.length ===
-        0
+        CONTACTS.length === 0
       ) {
 
-        lista.innerHTML = `
+        const aviso =
+          document.createElement(
+            'div'
+          );
 
-          <div style="
-            padding:20px;
-            text-align:center;
-            color:#888;
-          ">
 
-            Nenhum registro encontrado.
-
-          </div>
-
+        aviso.style.cssText = `
+          padding: 25px 15px;
+          text-align: center;
+          color: #777;
+          font-size: 12px;
+          line-height: 1.5;
         `;
+
+
+        aviso.innerHTML = `
+          <b>Nenhum contato carregado.</b>
+          <br><br>
+          Adicione os dados dentro do bloco
+          <b>RAW</b> no início do script.
+        `;
+
+
+        list.appendChild(
+          aviso
+        );
+
+
+        return;
+
+      }
+
+
+      // ========================================================
+      // BOTÕES
+      // ========================================================
+
+      for (
+        const person
+        of filtered
+      ) {
+
+        const btn =
+          document.createElement(
+            'button'
+          );
+
+
+        btn.type =
+          'button';
+
+
+        btn.style.cssText = `
+          display: block;
+          width: 100%;
+          box-sizing: border-box;
+          text-align: left;
+          padding: 10px;
+          margin: 0 0 6px 0;
+          border: 1px solid #e2e2e2;
+          border-radius: 9px;
+          background: #ffffff;
+          cursor: pointer;
+        `;
+
+
+        // NOME
+
+        const name =
+          document.createElement(
+            'div'
+          );
+
+
+        name.textContent =
+          person.fullName;
+
+
+        name.style.cssText = `
+          font-size: 12px;
+          font-weight: 700;
+          color: #222222;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        `;
+
+
+        // EMAIL
+
+        const email =
+          document.createElement(
+            'div'
+          );
+
+
+        email.textContent =
+          person.email;
+
+
+        email.style.cssText = `
+          font-size: 10px;
+          color: #777777;
+          margin-top: 3px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        `;
+
+
+        btn.append(
+          name,
+          email
+        );
+
+
+        // HOVER
+
+        btn.onmouseenter =
+          function () {
+
+            btn.style.background =
+              '#f5f5f5';
+
+          };
+
+
+        btn.onmouseleave =
+          function () {
+
+            btn.style.background =
+              '#ffffff';
+
+          };
+
+
+        // CLIQUE
+
+        btn.onclick =
+          function () {
+
+            const result =
+              fillPerson(
+                person
+              );
+
+
+            if (
+              result.missing.length
+            ) {
+
+              status.style.color =
+                '#9a6700';
+
+
+              status.textContent =
+                '⚠ ' +
+                person.fullName +
+                ' preenchido. Não encontrei: ' +
+                result.missing.join(', ');
+
+            }
+
+            else {
+
+              status.style.color =
+                '#18794e';
+
+
+              status.textContent =
+                '✓ ' +
+                person.fullName +
+                ' preenchido. Revise e clique em Concluir Cadastro.';
+
+            }
+
+          };
+
+
+        list.appendChild(
+          btn
+        );
+
+      }
+
+
+      // ========================================================
+      // SEM RESULTADO
+      // ========================================================
+
+      if (
+        filtered.length === 0
+      ) {
+
+        const vazio =
+          document.createElement(
+            'div'
+          );
+
+
+        vazio.style.cssText = `
+          padding: 25px 15px;
+          text-align: center;
+          color: #777777;
+          font-size: 12px;
+        `;
+
+
+        if (
+          restantes <= 0
+        ) {
+
+          vazio.innerHTML = `
+            <b>✓ Todos os contatos foram utilizados.</b>
+            <br><br>
+            Clique em "Restaurar todos"
+            para começar novamente.
+          `;
+
+        }
+
+        else {
+
+          vazio.textContent =
+            'Nenhum contato encontrado.';
+
+        }
+
+
+        list.appendChild(
+          vazio
+        );
 
       }
 
     }
 
 
-    busca.addEventListener(
+    // ==========================================================
+    // EVENTO DA BUSCA
+    // ==========================================================
+
+    search.addEventListener(
       'input',
       function () {
 
-        renderizar(
-          busca.value
+        render(
+          search.value
         );
 
       }
     );
 
 
-    // ============================================================
-    // BOTÃO FECHAR
-    // ============================================================
+    // ==========================================================
+    // FECHAR
+    // ==========================================================
 
-    const fechar =
+    const close =
       document.createElement(
         'button'
       );
 
 
-    fechar.textContent =
+    close.type =
+      'button';
+
+
+    close.textContent =
       '×';
 
 
-    fechar.style.cssText = `
+    close.title =
+      'Fechar';
 
-      position:
-        absolute;
 
-      right:
-        8px;
-
-      top:
-        5px;
-
-      border:
-        none;
-
-      background:
-        transparent;
-
-      font-size:
-        22px;
-
-      cursor:
-        pointer;
-
-      color:
-        #777;
-
+    close.style.cssText = `
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      width: 29px;
+      height: 29px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      font-size: 21px;
+      color: #777777;
     `;
 
 
-    fechar.onclick =
+    close.onclick =
       function () {
 
-        painel.remove();
+        panel.remove();
 
       };
 
 
-    painel.append(
-      cabecalho,
-      lista,
+    panel.append(
+      head,
+      list,
       status,
-      fechar
+      footer,
+      close
     );
 
 
     document.body.appendChild(
-      painel
+      panel
     );
 
 
-    renderizar();
+    render();
+
+  }
+
+
+  // ============================================================
+  // MONITORAR BOTÃO DE CONCLUSÃO
+  // ============================================================
+
+  function monitorarBotaoCadastro() {
+
+    // Evita listener duplicado
+
+    if (
+      window
+        .__injectJSCadastroNeutroMonitorado
+    ) {
+
+      return;
+
+    }
+
+
+    window
+      .__injectJSCadastroNeutroMonitorado =
+      true;
+
+
+    document.addEventListener(
+      'click',
+      function (event) {
+
+        const botao =
+          event.target.closest(
+            `
+              button,
+              input[type="submit"],
+              input[type="button"]
+            `
+          );
+
+
+        if (
+          !botao
+        ) {
+
+          return;
+
+        }
+
+
+        const texto =
+          (
+            botao.innerText ||
+            botao.value ||
+            botao.textContent ||
+            ''
+          )
+            .trim()
+            .toLowerCase();
+
+
+        const ehConcluir =
+          texto.includes(
+            'concluir cadastro'
+          )
+          ||
+          texto.includes(
+            'finalizar cadastro'
+          )
+          ||
+          texto ===
+            'cadastrar'
+          ||
+          texto ===
+            'concluir';
+
+
+        if (
+          !ehConcluir
+        ) {
+
+          return;
+
+        }
+
+
+        if (
+          !CONTATO_ATUAL
+        ) {
+
+          return;
+
+        }
+
+
+        // ======================================================
+        // MARCAR COMO UTILIZADO
+        // ======================================================
+
+        const contatoFinalizado =
+          CONTATO_ATUAL;
+
+
+        marcarComoUsado(
+          contatoFinalizado
+        );
+
+
+        console.log(
+          '[InjectJS] Contato marcado como usado:',
+          contatoFinalizado.fullName
+        );
+
+
+        CONTATO_ATUAL =
+          null;
+
+
+        // ======================================================
+        // ATUALIZAR PAINEL
+        // ======================================================
+
+        setTimeout(
+          function () {
+
+            if (
+              document.getElementById(
+                'injectjs-test-panel'
+              )
+            ) {
+
+              createPanel();
+
+            }
+
+          },
+          500
+        );
+
+      },
+      true
+    );
 
   }
 
@@ -1353,6 +2272,15 @@ Welcome to the portfolio-Crystal wiki!
   // INICIAR
   // ============================================================
 
+  function iniciar() {
+
+    createPanel();
+
+    monitorarBotaoCadastro();
+
+  }
+
+
   if (
     document.readyState ===
     'loading'
@@ -1360,7 +2288,7 @@ Welcome to the portfolio-Crystal wiki!
 
     document.addEventListener(
       'DOMContentLoaded',
-      criarPainel,
+      iniciar,
       {
         once: true
       }
@@ -1370,7 +2298,7 @@ Welcome to the portfolio-Crystal wiki!
 
   else {
 
-    criarPainel();
+    iniciar();
 
   }
 
